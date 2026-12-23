@@ -49,6 +49,8 @@ db.exec(`
     reason TEXT,
     status TEXT NOT NULL DEFAULT 'Pending'
   );
+
+  
 `);
 
 const userColumns = db.prepare('PRAGMA table_info(users)').all();
@@ -98,4 +100,12 @@ if (leaveCount === 0) {
   if (emps[0]) insertLeave.run(emps[0].id, 'Annual', '2026-12-28', '2026-12-30', 3, 'Family trip');
   if (emps[1]) insertLeave.run(emps[1].id, 'Sick', '2026-12-22', '2026-12-22', 1, 'Fever');
 }
+db.exec(`
+  CREATE TABLE IF NOT EXISTS attendance (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    emp_id INTEGER NOT NULL,
+    check_in TEXT NOT NULL,
+    check_out TEXT
+  )
+`);
 module.exports = db;

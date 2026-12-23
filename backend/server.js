@@ -133,6 +133,7 @@ app.delete('/api/employees/:id', (req, res) => {
     db.prepare('UPDATE departments SET head_id = NULL WHERE head_id = ?').run(id);
     db.prepare('UPDATE tasks SET assigned_to = NULL WHERE assigned_to = ?').run(id);
     db.prepare('DELETE FROM leaves WHERE emp_id = ?').run(id);
+    db.prepare('DELETE FROM attendance WHERE emp_id = ?').run(id);
     db.prepare('DELETE FROM users WHERE employee_ref = ?').run(id);
     return db.prepare('DELETE FROM employees WHERE id = ?').run(id);
   })();
@@ -272,5 +273,34 @@ function decideLeave(status) {
 
 app.put('/api/leaves/:id/approve', decideLeave('Approved'));
 app.put('/api/leaves/:id/reject', decideLeave('Rejected'));
+
+// ---------- Attendance ----------
+const openSession = (empId) => db.prepare('SELECT * FROM attendance WHERE emp_id = ? AND check_out IS NULL').get(empId);
+
+app.get('/api/attendance', (req, res) => {
+  res.json(db.prepare(`
+    SELECT a.*, e.employee_id AS code, e.full_name, e.department, e.designation,
+           CAST(ROUND((julianday(a.check_out) - julianday(a.check_in)) * 1440) AS INTEGER) AS minutes
+    FROM attendance a JOIN employees e ON e.id = a.emp_id
+    ORDER BY a.id DESC
+  `).all());
+});
+
+app.post('/api/attendance/:action', (req, res) => {
+  const user = getUser(req.body.user_id);
+  if (!user || !user.employee_ref) {
+    return res.status(403).json({ message: 'Attendance is only for employees' });
+  }
+  const open = openSession(user.employee_ref);
+  const now = new Date().toISOString();
+  if (req.params.action === 'in') {
+    if (open) return res.status(409).json({ message: 'You are already logged in' });
+    db.prepare('INSERT INTO attendance (emp_id, check_in) VALUES (?, ?)').run(user.employee_ref, now);
+    return res.json({ message: 'Logged in' });
+  }
+  if (!open) return res.status(409).json({ message: 'Log in first' });
+  db.prepare('UPDATE attendance SET check_out = ? WHERE id = ?').run(now, open.id);
+  res.json({ message: 'Logged out' });
+});
 
 app.listen(3000, () => console.log('API running on http://localhost:3000'));
