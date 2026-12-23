@@ -72,6 +72,12 @@ export class AuthService {
   rejectLeave(id: number) {
     return this.http.put(`${this.api}/leaves/${id}/reject`, { user_id: this.getUser()?.id });
   }
+  getAttendance() {
+    return this.http.get<any[]>(`${this.api}/attendance`);
+  }
+  markAttendance(action: 'in' | 'out') {
+    return this.http.post(`${this.api}/attendance/${action}`, { user_id: this.getUser()?.id });
+  }
   createLogin(id: number, role: string, password: string) {
     return this.http.post(`${this.api}/employees/${id}/login`, { role, password });
   }

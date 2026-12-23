@@ -2,10 +2,11 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from './auth-service';
+import { AttendanceTable } from './attendance-table';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [FormsModule],
+  imports: [FormsModule, AttendanceTable],
   template: `
    <div class="topbar">
   @if (isAdmin) {
@@ -153,6 +154,9 @@ import { AuthService } from './auth-service';
           }
         </tbody>
       </table>
+      @if (isAdmin) {
+  <app-attendance-table />
+}
     </div>
   `,
   styles: `

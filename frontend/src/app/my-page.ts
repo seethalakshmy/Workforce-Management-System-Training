@@ -19,6 +19,14 @@ import { AuthService } from './auth-service';
         <p class="error">{{ error() }}</p>
       }
 
+      @if (user?.role !== 'super_admin') {
+        <p>
+          <button class="nav-btn" [disabled]="working()" (click)="mark('in')">Log in</button>
+          <button class="nav-btn" [disabled]="!working()" (click)="mark('out')">Out</button>
+          {{ working() ? 'You are logged in' : 'You are not logged in' }}
+        </p>
+      }
+
       <!-- Buttons shown by permission -->
       <div class="cards">
         @if (can('manage_employees')) {
@@ -53,6 +61,7 @@ import { AuthService } from './auth-service';
     .content { padding: 20px; }
     .cards { display: flex; flex-wrap: wrap; gap: 12px; }
     .nav-btn { padding: 10px 18px; background: #3f51b5; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .nav-btn:disabled { opacity: .4; cursor: default; }
     .error { color: red; }
   `,
 })
@@ -68,11 +77,28 @@ export class MyPage implements OnInit {
 
   ngOnInit() {
     const failed = () => this.error.set('Could not load some data');
+    this.loadAttendance();
     // Load only what this user is allowed to see
     const reports = this.can('view_reports');
     if (reports || this.can('manage_employees')) this.auth.getEmployees().subscribe({ next: (d) => this.employees.set(d), error: failed });
     if (this.can('manage_departments')) this.auth.getDepartments().subscribe({ next: (d) => this.departments.set(d), error: failed });
     if (reports || this.can('manage_tasks')) this.auth.getTasks().subscribe({ next: (d) => this.tasks.set(d), error: failed });
+  }
+
+  working = signal(false);
+
+  loadAttendance() {
+    this.auth.getAttendance().subscribe((rows) =>
+      this.working.set(rows.some((r) => r.emp_id === this.user?.employee_ref && !r.check_out)),
+    );
+  }
+
+  mark(action: 'in' | 'out') {
+    this.error.set('');
+    this.auth.markAttendance(action).subscribe({
+      next: () => this.loadAttendance(),
+      error: (err) => this.error.set(err.error?.message || 'Could not save attendance'),
+    });
   }
 
   can(key: string) {

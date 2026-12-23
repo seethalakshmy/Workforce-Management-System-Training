@@ -11,7 +11,8 @@ export const routes: Routes = [
 { path: 'dashboard', component: DashboardPage, canActivate: [superAdminGuard] },
 { path: 'employees', component: DashboardPage, canActivate: [permissionGuard('manage_employees')] },  { path: 'departments', component: DepartmentPage, canActivate: [permissionGuard] },
   { path: 'tasks', component: TaskPage, canActivate: [permissionGuard] },
-{ path: 'leaves', component: LeavePage, canActivate: [loggedInGuard] },  { path: 'my-page', component: MyPage, canActivate: [loggedInGuard] },
+{ path: 'leaves', component: LeavePage, canActivate: [loggedInGuard] },
+  { path: 'my-page', component: MyPage, canActivate: [loggedInGuard] },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' },
 ];
